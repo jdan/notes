@@ -2,6 +2,7 @@ import { spawn } from "child_process";
 import fs from "fs";
 import http from "http";
 import path from "path";
+import { pipeline } from "stream";
 
 import { config } from "dotenv";
 import mimeTypes from "mime-types";
@@ -161,7 +162,8 @@ async function serveStatic(
 			"Cache-Control": cacheControl,
 			ETag: etag,
 		});
-		fs.createReadStream(filepath).pipe(res);
+		// pipeline() handles the stream "error" (e.g. file removed after stat) and destroys res.
+		pipeline(fs.createReadStream(filepath), res, () => {});
 	} catch (error) {
 		res.writeHead(404, { "Content-Type": "text/plain" });
 		res.end("Not found");
